@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ripasso Storia — Nazismo, Stalinismo, Crisi del '29</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0908;
+  --bg2: #111009;
+  --bg3: #1a170f;
+  --paper: #f2ead8;
+  --gold: #d4a843;
+  --gold2: #f0c96a;
+  --red: #9b2020;
+  --red2: #d63031;
+  --green: #1a6b3a;
+  --green2: #27ae60;
+  --blue: #1a3560;
+  --blue2: #2d7dd2;
+  --text: #e8dfc8;
+  --text2: #a89880;
+  --border: rgba(212,168,67,0.18);
+  --correct: #27ae60;
+  --wrong: #d63031;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  font-family: 'Libre Baskerville', serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  cursor: default;
+}
+
+/* GRAIN */
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none; z-index:9999; opacity:0.5;
+}
+
+/* SPLASH */
+#splash {
+  position:fixed; inset:0;
+  background: var(--bg);
+  z-index:9000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:20px;
+  transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+#splash.gone { opacity:0; visibility:hidden; }
+#splash h1 {
+  font-family:'Bebas Neue', sans-serif;
+  font-size: clamp(3rem, 8vw, 6rem);
+  color: var(--gold);
+  letter-spacing:0.12em;
+  animation: flicker 2s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:0.7} 95%{opacity:1} 97%{opacity:0.85} 99%{opacity:1}
+}
+#splash p { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text2); letter-spacing:0.3em; text-transform:uppercase; }
+.splash-bar {
+  width:200px; height:2px;
+  background: rgba(212,168,67,0.15);
+  border-radius:2px; overflow:hidden;
+}
+.splash-bar-inner {
+  height:100%; width:0%;
+  background: linear-gradient(to right, var(--gold), var(--gold2));
+  border-radius:2px;
+  animation: loadbar 1.2s ease forwards;
+}
+@keyframes loadbar { to { width:100%; } }
+
+/* HEADER */
+header {
+  position:sticky; top:0; z-index:100;
+  background: rgba(10,9,8,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding:14px 40px;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:20px;
+}
+.logo {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.4rem; letter-spacing:0.15em;
+  color:var(--gold);
+}
+.header-stats {
+  display:flex; gap:24px; align-items:center;
+}
+.stat { text-align:center; }
+.stat .n {
+  display:block;
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.5rem; color:var(--gold); line-height:1;
+}
+.stat .l {
+  display:block;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.55rem; color:var(--text2);
+  text-transform:uppercase; letter-spacing:0.12em; margin-top:2px;
+}
+#progress-wrap {
+  flex:1; max-width:300px;
+  height:4px; background:rgba(212,168,67,0.1);
+  border-radius:4px; overflow:hidden;
+}
+#progress-fill {
+  height:100%;
+  background: linear-gradient(to right, var(--red2), var(--gold), var(--green2));
+  border-radius:4px;
+  transition: width 0.4s ease;
+  width:0%;
+}
+
+/* FILTER TABS */
+.filter-bar {
+  display:flex; gap:8px; flex-wrap:wrap;
+  padding:24px 40px 0;
+  position:sticky; top:65px; z-index:90;
+  background: var(--bg);
+  border-bottom:1px solid var(--border);
+  padding-bottom:16px;
+}
+.filter-btn {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase;
+  padding:7px 16px; border-radius:20px;
+  border:1px solid var(--border);
+  background:transparent; color:var(--text2);
+  cursor:pointer; transition: all 0.2s;
+}
+.filter-btn:hover { border-color:var(--gold); color:var(--gold); }
+.filter-btn.active { background:var(--gold); color:var(--bg); border-color:var(--gold); font-weight:700; }
+
+/* MAIN GRID */
+#questions-grid {
+  padding:32px 40px 80px;
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap:20px;
+}
+
+/* QUESTION CARD BASE */
+.qcard {
+  border-radius:14px;
+  border:1px solid var(--border);
+  background: var(--bg2);
+  position:relative; overflow:hidden;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.3s;
+  animation: cardIn 0.5s ease both;
+}
+@keyframes cardIn {
+  from { opacity:0; transform:translateY(16px) scale(0.97); }
+  to { opacity:1; transform:none; }
+}
+.qcard:hover { transform:translateY(-3px); box-shadow:0 12px 40px rgba(0,0,0,0.5); }
+.qcard.correct { border-color: var(--correct) !important; }
+.qcard.wrong { border-color: var(--wrong) !important; }
+
+.qcard-stripe {
+  height:3px;
+  background: var(--stripe-color, var(--gold));
+}
+
+.qcard-header {
+  padding:16px 20px 12px;
+  display:flex; align-items:center; gap:10px;
+}
+.qtype-badge {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.55rem; letter-spacing:0.12em; text-transform:uppercase;
+  padding:3px 9px; border-radius:10px;
+  border:1px solid; flex-shrink:0;
+}
+.badge-flash { border-color:#d4a843; color:#d4a843; }
+.badge-tf    { border-color:#2d7dd2; color:#2d7dd2; }
+.badge-mc    { border-color:#9b59b6; color:#be7bdb; }
+
+.qcard-num {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:0.9rem; color:var(--text2); letter-spacing:0.1em;
+  margin-left:auto;
+}
+
+.qcard-body { padding:0 20px 20px; }
+
+.question-text {
+  font-size:1rem; line-height:1.65; color:var(--paper);
+  margin-bottom:16px; font-weight:700;
+}
+
+/* FLASHCARD */
+.flashcard-wrap {
+  perspective:1000px;
+  height:140px; cursor:pointer;
+}
+.flashcard-inner {
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d;
+  transition:transform 0.55s cubic-bezier(0.4,0,0.2,1);
+}
+.flashcard-wrap.flipped .flashcard-inner { transform:rotateY(180deg); }
+.fc-front, .fc-back {
+  position:absolute; inset:0;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:10px; padding:16px;
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-align:center;
+}
+.fc-front {
+  background: var(--bg3);
+  border:1px solid var(--border);
+}
+.fc-front p {
+  font-size:0.95rem; color:var(--paper); line-height:1.6;
+}
+.fc-back {
+  background: linear-gradient(135deg, rgba(26,23,15,0.98), rgba(20,18,10,0.98));
+  border:1px solid var(--gold);
+  transform:rotateY(180deg);
+}
+.fc-back p {
+  font-size:0.9rem; color:var(--gold2); line-height:1.65;
+}
+.fc-hint {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.55rem; color:var(--text2); text-transform:uppercase;
+  letter-spacing:0.15em; margin-top:10px;
+}
+.flip-icon {
+  position:absolute; bottom:10px; right:12px;
+  font-size:0.7rem; color:var(--text2); opacity:0.5;
+}
+
+/* TRUE/FALSE */
+.tf-options { display:flex; gap:10px; }
+.tf-btn {
+  flex:1; padding:11px;
+  border-radius:8px; border:1px solid var(--border);
+  background:transparent; color:var(--text2);
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase;
+  cursor:pointer; transition:all 0.2s; font-weight:500;
+}
+.tf-btn:hover:not(:disabled) { border-color:var(--gold); color:var(--gold); }
+.tf-btn.selected-correct { background:rgba(39,174,96,0.15); border-color:var(--correct); color:var(--correct); }
+.tf-btn.selected-wrong   { background:rgba(214,48,49,0.15); border-color:var(--wrong); color:var(--wrong); }
+.tf-btn.reveal-correct   { background:rgba(39,174,96,0.08); border-color:rgba(39,174,96,0.4); color:rgba(39,174,96,0.6); }
+.tf-btn:disabled { cursor:default; }
+
+/* MULTIPLE CHOICE */
+.mc-options { display:flex; flex-direction:column; gap:8px; }
+.mc-btn {
+  padding:10px 14px;
+  border-radius:8px; border:1px solid var(--border);
+  background:transparent; color:var(--text2);
+  font-family:'Libre Baskerville',serif;
+  font-size:0.88rem; line-height:1.4;
+  text-align:left; cursor:pointer;
+  transition:all 0.2s; display:flex; align-items:flex-start; gap:10px;
+}
+.mc-btn:hover:not(:disabled) { border-color:var(--gold); color:var(--paper); background:rgba(212,168,67,0.04); }
+.mc-btn.selected-correct { background:rgba(39,174,96,0.12); border-color:var(--correct); color:var(--correct); }
+.mc-btn.selected-wrong   { background:rgba(214,48,49,0.12); border-color:var(--wrong); color:var(--wrong); }
+.mc-btn.reveal-correct   { background:rgba(39,174,96,0.06); border-color:rgba(39,174,96,0.35); color:rgba(39,174,96,0.65); }
+.mc-btn:disabled { cursor:default; }
+.mc-letter {
+  font-family:'Bebas Neue',sans-serif; font-size:0.85rem;
+  flex-shrink:0; opacity:0.6; margin-top:1px;
+}
+
+/* FEEDBACK */
+.feedback {
+  margin-top:12px; padding:10px 14px;
+  border-radius:8px; font-size:0.85rem; line-height:1.55;
+  display:none; animation:feedIn 0.3s ease;
+}
+@keyframes feedIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+.feedback.show { display:block; }
+.feedback.correct-fb { background:rgba(39,174,96,0.1); color:#5ddb8b; border-left:3px solid var(--correct); }
+.feedback.wrong-fb   { background:rgba(214,48,49,0.1); color:#f08080; border-left:3px solid var(--wrong); }
+
+/* SECTION DIVIDERS */
+.section-divider {
+  grid-column: 1/-1;
+  display:flex; align-items:center; gap:16px;
+  padding: 16px 0 4px;
+}
+.section-divider h2 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.8rem; letter-spacing:0.12em;
+  color:var(--gold); white-space:nowrap;
+}
+.section-divider::after {
+  content:''; flex:1;
+  height:1px; background:linear-gradient(to right, var(--border), transparent);
+}
+
+/* RESULT OVERLAY */
+#result-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(5,4,3,0.95); z-index:8000;
+  align-items:center; justify-content:center;
+  flex-direction:column; gap:20px;
+  text-align:center;
+}
+#result-overlay.show { display:flex; animation:fadeIn 0.5s ease; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+#result-overlay h2 {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(3rem,8vw,6rem); color:var(--gold); letter-spacing:0.1em;
+}
+#result-overlay .score-num {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(4rem,12vw,9rem); color:var(--paper); line-height:1;
+}
+#result-overlay p { font-size:1rem; color:var(--text2); line-height:1.7; }
+.result-btn {
+  margin-top:10px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.75rem; letter-spacing:0.15em; text-transform:uppercase;
+  padding:14px 32px; border-radius:8px;
+  background:var(--gold); color:var(--bg);
+  border:none; cursor:pointer; font-weight:700;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.result-btn:hover { transform:scale(1.04); box-shadow:0 8px 30px rgba(212,168,67,0.35); }
+
+/* CHECK ALL BTN */
+#check-all-wrap {
+  position:fixed; bottom:30px; right:30px; z-index:500;
+}
+#check-all {
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase;
+  padding:13px 24px; border-radius:30px;
+  background:var(--gold); color:var(--bg);
+  border:none; cursor:pointer; font-weight:700;
+  box-shadow:0 4px 24px rgba(212,168,67,0.3);
+  transition:all 0.2s;
+}
+#check-all:hover { transform:scale(1.05); box-shadow:0 8px 36px rgba(212,168,67,0.45); }
+
+@media(max-width:680px) {
+  header { padding:12px 20px; }
+  .filter-bar { padding:16px 20px 12px; }
+  #questions-grid { padding:20px 16px 80px; grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <h1>STORIA</h1>
+  <p>Caricamento domande...</p>
+  <div class="splash-bar"><div class="splash-bar-inner"></div></div>
+</div>
+
+<header>
+  <div class="logo">Ripasso ✦ Storia</div>
+  <div style="flex:1; max-width:260px;">
+    <div id="progress-wrap"><div id="progress-fill"></div></div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:0.55rem;color:var(--text2);margin-top:4px;text-transform:uppercase;letter-spacing:0.1em;" id="progress-label">0 / 150 risposte</div>
+  </div>
+  <div class="header-stats">
+    <div class="stat"><span class="n" id="stat-correct">0</span><span class="l">Corrette</span></div>
+    <div class="stat"><span class="n" id="stat-wrong">0</span><span class="l">Errate</span></div>
+    <div class="stat"><span class="n" id="stat-total">150</span><span class="l">Totale</span></div>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filterCards('all', this)">Tutto (150)</button>
+  <button class="filter-btn" onclick="filterCards('flash', this)">⬛ Flashcard (50)</button>
+  <button class="filter-btn" onclick="filterCards('tf', this)">✔ Vero/Falso (50)</button>
+  <button class="filter-btn" onclick="filterCards('mc', this)">◉ Risposta Multipla (50)</button>
+  <button class="filter-btn" onclick="filterCards('nazismo', this)">Nazismo</button>
+  <button class="filter-btn" onclick="filterCards('stalinismo', this)">Stalinismo</button>
+  <button class="filter-btn" onclick="filterCards('crisi29', this)">Crisi '29</button>
+  <button class="filter-btn" onclick="filterCards('internazionale', this)">Scenario Int.</button>
+</div>
+
+<div id="questions-grid"></div>
+
+<div id="check-all-wrap">
+  <button id="check-all" onclick="showResults()">Vedi risultati finali</button>
+</div>
+
+<div id="result-overlay">
+  <div class="score-num" id="final-score">—</div>
+  <h2>Risultato Finale</h2>
+  <p id="result-msg"></p>
+  <button class="result-btn" onclick="resetAll()">Ricomincia tutto</button>
+  <button class="result-btn" style="background:transparent;color:var(--gold);border:1px solid var(--gold);" onclick="closeResults()">Continua a studiare</button>
+</div>
+
+<script>
+const DATA = [
+  // ─────────────────────────────────────────────────────────────────
+  // FLASHCARD  (50)
+  // ─────────────────────────────────────────────────────────────────
+  {t:'flash',topic:'nazismo',q:'Cos\'è la Dolchstoßlegende?',a:'La "leggenda della pugnalata alla schiena": la propaganda di estrema destra affermava che la Germania non fosse stata sconfitta militarmente, ma tradita dall\'interno dai "criminali di novembre" (socialdemocratici ed ebrei).'},
+  {t:'flash',topic:'nazismo',q:'Cosa si intende con "Männerbund"?',a:'Il legame virile tra commilitoni nato in trincea: una comunità coesa fondata sulla sopravvivenza collettiva, antitetica all\'individualismo borghese. Molti reduci vollero trasferire questo modello alla vita nazionale.'},
+  {t:'flash',topic:'nazismo',q:'Chi erano i Corpi Franchi (Freikorps)?',a:'Reparti militari che al momento dell\'armistizio si rifiutarono di deporre le armi. Composti da ex combattenti e giovani, combattevano comunisti ed ebrei. Svolsero un ruolo centrale nella repressione delle rivolte spartachiste.'},
+  {t:'flash',topic:'nazismo',q:'Cos\'è la "brutalizzazione della politica"?',a:'Fenomeno per cui, dopo la WWI, l\'avversario politico non viene più visto come un interlocutore ma come un nemico interno da eliminare fisicamente, con gli stessi metodi usati contro i nemici esterni in guerra.'},
+  {t:'flash',topic:'nazismo',q:'Chi erano Rosa Luxemburg e Karl Liebknecht?',a:'Fondatori della Lega di Spartaco (poi KPD). Critici del riformismo SPD e del leninismo, furono arrestati e assassinati senza processo il 15 gennaio 1919 da un reparto di Corpi Franchi.'},
+  {t:'flash',topic:'nazismo',q:'Quando e come nasce il KPD?',a:'Il KPD (Partito Comunista di Germania) nasce a dicembre 1918 dalla trasformazione della Lega di Spartaco. Scelse la via insurrezionale anziché partecipare alle elezioni per l\'Assemblea Costituente.'},
+  {t:'flash',topic:'nazismo',q:'Cosa significa Volk nel nazismo?',a:'Non semplicemente "popolo" ma una comunità organica fondata su discendenza comune e destino eroico collettivo. Il nazismo rifiuta la nazione come contratto politico: essa è una realtà biologica e spirituale.'},
+  {t:'flash',topic:'nazismo',q:'Qual è il simbolo del NSDAP e cosa significa?',a:'La svastica (croce uncinata), antico simbolo indoeuropeo di prosperità e benessere. Il nazismo la rilesse come segno della luminosità e perfezione della razza ariana.'},
+  {t:'flash',topic:'nazismo',q:'Cosa è la rivista "Ostara"?',a:'Un periodico viennese razzista che diffondeva concezioni antisemite, celebrava la superiorità dell\'uomo nordico e sosteneva il simbolismo della svastica. Hitler la lesse durante il suo periodo viennese.'},
+  {t:'flash',topic:'nazismo',q:'Qual è il piano Dawes (1924)?',a:'Un piano statunitense che assicurò un consistente prestito internazionale alla Germania, consentendole di riprendere fiato economicamente e riprendere il pagamento delle indennità di guerra.'},
+  {t:'flash',topic:'nazismo',q:'Cos\'è il Putsch di Monaco (1923)?',a:'Il tentativo di colpo di stato organizzato da Hitler e Ludendorff a Monaco, ispirato alla Marcia su Roma di Mussolini. Fallì rapidamente per l\'intervento di polizia ed esercito. Hitler fu arrestato e processato.'},
+  {t:'flash',topic:'nazismo',q:'Cos\'è il Mein Kampf?',a:'Il manifesto ideologico di Hitler, dettato durante la detenzione a Rudolf Hess. In due parti: autobiografia come "predestinato" e illustrazione dell\'ideologia nazista, incluso razzismo, spazio vitale e antisemitismo.'},
+  {t:'flash',topic:'nazismo',q:'Cos\'è il Lebensraum?',a:'Lo "spazio vitale": la necessità per il popolo tedesco di espandersi verso est, nei territori russi abitati da slavi (razza inferiore) e guidati da marxisti ebrei, per garantirsi risorse indispensabili alla sopravvivenza.'},
+  {t:'flash',topic:'nazismo',q:'Chi erano gli "ariani" secondo Hitler?',a:'Un immaginario gruppo razziale puro che in preistoria sarebbe emigrato dall\'altopiano indo-iranico verso l\'Europa centro-settentrionale. Fisicamente: pelle chiara, occhi chiari, capelli biondi. Fondatori della cultura umana.'},
+  {t:'flash',topic:'nazismo',q:'Cosa si intende con "bolscevismo giudaico"?',a:'La tesi hitleriana per cui i marxisti sarebbero burattini nelle mani degli ebrei, che usano il malcontento operaio per scatenare rivoluzioni e conquistare il dominio mondiale.'},
+  {t:'flash',topic:'nazismo',q:'Cosa fu l\'incendio del Reichstag (1933)?',a:'L\'incendio del parlamento tedesco il 27 febbraio 1933, usato dai nazisti come pretesto per accusare i comunisti e sospendere tutte le libertà civili con un decreto di emergenza di von Hindenburg.'},
+  {t:'flash',topic:'nazismo',q:'Cosa previde la Legge dei Pieni Poteri (marzo 1933)?',a:'Il trasferimento del potere legislativo dal parlamento al governo. Per approvare la modifica costituzionale Hitler fece arrestare gli 81 deputati comunisti e ottenne i due terzi necessari. Di fatto sciolse il Reichstag.'},
+  {t:'flash',topic:'nazismo',q:'Cos\'è la Notte dei Lunghi Coltelli (30 giugno 1934)?',a:'L\'epurazione delle SA ordinata da Hitler: Röhm e i suoi sostenitori furono assassinati. Le SA vennero disarmate, le SS acquisirono autonomia e potere. Hitler ottenne il dominio incontrastato sul partito e sull\'esercito.'},
+  {t:'flash',topic:'nazismo',q:'Chi è Heinrich Himmler e quale ruolo ebbe?',a:'Dal 1929 capo delle SS, poi dell\'intera polizia di stato e della Gestapo. Coordinò il sistema dei lager e organizzò lo sterminio di oppositori politici. Fu l\'architetto dell\'apparato repressivo nazista.'},
+  {t:'flash',topic:'nazismo',q:'Cos\'è la Gestapo?',a:'La polizia segreta di stato istituita nel 1933, sempre controllata da Himmler. Incaricata di eliminare il dissenso politico attraverso arresti senza motivazione, interrogatori con tortura e prigionia senza processo.'},
+  {t:'flash',topic:'nazismo',q:'Cosa significava il triangolo colorato nei lager?',a:'Indicava la categoria del prigioniero: rosso = politico, viola = Testimone di Geova, rosa = omosessuale, verde = criminale comune, nero = asociale. Serviva per l\'identificazione immediata.'},
+  {t:'flash',topic:'nazismo',q:'Cosa significava lo slogan "Arbeit macht frei"?',a:'"Il lavoro rende liberi": inciso sul cancello di Dachau, esprimeva la pretesa funzione rieducativa del lager attraverso il lavoro coatto — una delle giustificazioni originarie del sistema concentrazionario.'},
+  {t:'flash',topic:'nazismo',q:'Quale fu il ruolo del piano Young (1929)?',a:'Elaborato dagli USA, riduceva l\'indennità di guerra tedesca e la diluiva in 60 rate (contro le 42 di Versailles). Non entrò mai in vigore a causa del crollo di Wall Street che bloccò i prestiti americani.'},
+  {t:'flash',topic:'nazismo',q:'Perché i tedeschi votarono Hitler secondo gli storici?',a:'Non per l\'antisemitismo (assente dai manifesti elettorali). Hitler era percepito come l\'ultima opportunità per la risurrezione nazionale: un salvatore che prometteva stabilità e prosperità — una fede messianica più che una scelta politica.'},
+  {t:'flash',topic:'nazismo',q:'Cosa sono le SA e chi le guidava?',a:'Le Sturmabteilung ("squadre d\'assalto"), le Camicie Brune del NSDAP, fondate nel 1921. Guidate da Ernst Röhm, erano la milizia paramilitare del partito: combattevano i comunisti e intimidivano gli oppositori.'},
+
+  // STALINISMO flashcard
+  {t:'flash',topic:'stalinismo',q:'Cos\'è la NEP e perché entra in crisi nel 1927?',a:'La Nuova Politica Economica di Lenin: una forma di capitalismo di stato controllato. Nel 1927 entra in crisi perché i contadini si rifiutano di vendere i cereali ai prezzi stracciati del mercato, causando carenze alimentari.'},
+  {t:'flash',topic:'stalinismo',q:'Cosa sono i Kolchoz?',a:'Le grandi aziende agricole cooperative sovietiche: i contadini cedevano la terra allo stato e lavoravano collettivamente, mantenendo solo piccoli appezzamenti privati. Il prodotto veniva venduto allo stato a prezzi imposti.'},
+  {t:'flash',topic:'stalinismo',q:'Cosa sono i Sovchoz?',a:'Aziende agricole statali vere e proprie in cui gli agricoltori sono stipendiati come lavoratori salariati. Diversamente dai kolchoz, non esiste nemmeno la piccola proprietà privata.'},
+  {t:'flash',topic:'stalinismo',q:'Chi erano i Kulaki e come furono trattati?',a:'I contadini benestanti, proprietari terrieri, visti come un ostacolo al socialismo. Stalin ordinò la "dekulakizzazione": 3 milioni uccisi, tra 5 e 10 milioni deportati in Siberia o Asia centrale.'},
+  {t:'flash',topic:'stalinismo',q:'Cosa fu la carestia ucraina pianificata dallo stato?',a:'Stalin sottrasse le scorte alimentari ai villaggi ribelli dell\'Ucraina e del Caucaso, causando una carestia artificiale con circa 5 milioni di vittime. Il regime smise di pubblicare i dati demografici.'},
+  {t:'flash',topic:'stalinismo',q:'Cosa sono i piani quinquennali?',a:'Documenti di pianificazione economica sovietica che stabilivano obiettivi di produzione industriale da raggiungere in 5 anni, finanziati con le risorse estratte dalla collettivizzazione forzata dell\'agricoltura.'},
+  {t:'flash',topic:'stalinismo',q:'Cos\'è lo stakhanovismo?',a:'Movimento di emulazione produttiva ispirato al minatore Aleksej Stakhanov, che estrasse 14 volte la media del carbone in una notte. Stalin lo usò per spingere i lavoratori a una concorrenza produttiva spietata.'},
+  {t:'flash',topic:'stalinismo',q:'Cos\'è il Gulag?',a:'"Direzione Centrale dei Campi di Lavoro Correttivi": i campi di concentramento sovietici, prevalentemente in Siberia. Scopo: reprimere il dissenso e sfruttare il lavoro forzato. Le condizioni li trasformarono in luoghi di sterminio.'},
+  {t:'flash',topic:'stalinismo',q:'Chi era Sergej Kirov e quale ruolo ebbe nelle purghe?',a:'Dirigente bolscevico e collaboratore di Stalin, assassinato nel 1934. Il suo omicidio fu usato da Stalin come pretesto per le Grandi Purghe: fece arrestare e processare tutti gli oppositori interni al partito.'},
+  {t:'flash',topic:'stalinismo',q:'Cos\'è il realismo socialista?',a:'Il movimento artistico ufficiale dell\'URSS staliniana: arte e letteratura dovevano usare un linguaggio accessibile per trasmettere i valori del socialismo e fungere da strumento di propaganda del regime.'},
+  {t:'flash',topic:'stalinismo',q:'Cosa si intende per "cesarismo russo"?',a:'La tendenza storica della Russia a prediligere strutture di potere centralizzate guidate da una figura carismatica forte (da Ivan il Terribile a Pietro il Grande, Lenin, Stalin, Putin), capace di fare leva sul bisogno di sicurezza della popolazione.'},
+
+  // CRISI 29 flashcard
+  {t:'flash',topic:'crisi29',q:'Cosa si intende per "bolla speculativa"?',a:'Quando la domanda eccessiva di titoli ne fa salire il prezzo in modo del tutto scollegato dal valore reale delle aziende. È destinata a scoppiare, propagando la crisi dall\'economia finanziaria a quella reale.'},
+  {t:'flash',topic:'crisi29',q:'Cosa accadde il "giovedì nero" (24 ottobre 1929)?',a:'Iniziò a Wall Street una vendita irrefrenabile di titoli che avevano raggiunto valori altissimi. Generò panico: in pochi giorni tutti i titoli crollarono, distruggendo immense fortune. I titoli continuarono a scendere fino al 1932.'},
+  {t:'flash',topic:'crisi29',q:'Cosa fu il New Deal?',a:'Il programma economico di Roosevelt (1933) basato sulla teoria keynesiana: lo stato interviene attivamente nell\'economia, aumenta la spesa pubblica in deficit, lancia lavori pubblici e introduce tutele sociali per uscire dalla crisi.'},
+  {t:'flash',topic:'crisi29',q:'Cosa afferma la teoria keynesiana?',a:'Che il mercato non è in grado di autoregolarsi da solo. Lo stato deve intervenire attivamente per stabilizzare il sistema, aumentare la domanda aggregata attraverso la spesa pubblica, anche accettando un deficit di bilancio temporaneo.'},
+  {t:'flash',topic:'crisi29',q:'Cos\'è il Wagner Act?',a:'Una legge del New Deal che garantiva ai lavoratori il diritto all\'organizzazione sindacale, il diritto di sciopero e il principio della contrattazione collettiva con i datori di lavoro.'},
+  {t:'flash',topic:'crisi29',q:'Cos\'è il Social Security Act?',a:'Un decreto del New Deal che creava un sistema pensionistico e assistenziale, con sussidi per i disoccupati. Poneva le basi di quello che sarebbe diventato il welfare state nel dopoguerra.'},
+  {t:'flash',topic:'crisi29',q:'Cos\'è il gold standard e perché fu abbandonato?',a:'Il sistema per cui la moneta è ancorata alle riserve auree. Roosevelt lo abbandonò per liberare la politica monetaria, svalutare il dollaro e rendere le esportazioni americane più competitive sui mercati internazionali.'},
+  {t:'flash',topic:'crisi29',q:'Cos\'è il welfare state?',a:'Il complesso di politiche pubbliche caratterizzate dall\'uso attivo dei poteri dello stato per garantire un tenore di vita più dignitoso, sicurezza alle famiglie e servizi fondamentali a tutti i cittadini, indipendentemente dal reddito.'},
+
+  // INTERNAZIONALE flashcard
+  {t:'flash',topic:'internazionale',q:'Cos\'è la Repubblica di Weimar?',a:'La repubblica parlamentare tedesca proclamata il 9 novembre 1918 e durata fino al 1933. La sua Costituzione introduceva il suffragio universale e tutele sociali, ma era fragile per i poteri presidenziali eccessivi e l\'opposizione di destra e sinistra.'},
+  {t:'flash',topic:'internazionale',q:'Cos\'è il Patto di Locarno (1925)?',a:'Il cancelliere Stresemann firma l\'accordo con cui la Germania accetta l\'assetto territoriale sui confini occidentali, ma tace su quelli orientali — lasciando intendere la possibilità di future revisioni. Temporaneo "spirito di distensione".'},
+  {t:'flash',topic:'internazionale',q:'Cos\'è l\'Anschluss (1938)?',a:'L\'annessione dell\'Austria al Terzo Reich tedesco, avvenuta in marzo 1938 senza resistenza. Un plebiscito popolare ne ratificò l\'esito. Le potenze occidentali non intervennero, seguendo la politica dell\'appeasement.'},
+  {t:'flash',topic:'internazionale',q:'Cos\'è la politica dell\'appeasement?',a:'La strategia di Chamberlain di cedere alle rivendicazioni territoriali di Hitler per evitare una guerra, convinto che l\'aggressività nazista potesse essere contenuta per via diplomatica. Churchill ne denunciò l\'inefficacia.'},
+  {t:'flash',topic:'internazionale',q:'Cos\'è il Patto Ribbentrop-Molotov (agosto 1939)?',a:'L\'accordo di non aggressione tra Germania nazista e URSS. Per Stalin: allontanare la guerra e sfruttare l\'aggressività nazista contro i paesi capitalisti. Per Hitler: evitare il conflitto su due fronti, con l\'attacco all\'URSS solo posticipato.'},
+  {t:'flash',topic:'internazionale',q:'Cosa furono le Brigate Internazionali nella guerra civile spagnola?',a:'Unità di volontari antifascisti provenienti da tutta Europa e dagli USA, coordinate dal Comintern, che combatterono a fianco della repubblica spagnola contro i nazionalisti di Franco, sostenuti da Germania e Italia.'},
+  {t:'flash',topic:'internazionale',q:'Cosa fu la Conferenza di Monaco (settembre 1938)?',a:'L\'incontro tra Hitler, Mussolini, Chamberlain e Daladier in cui fu deciso il destino della Cecoslovacchia senza consultarne i rappresentanti. In cambio della regione dei Sudeti, Hitler promise di non fare altre rivendicazioni.'},
+  {t:'flash',topic:'internazionale',q:'Cos\'è il Patto d\'Acciaio (maggio 1939)?',a:'L\'alleanza militare tra Italia e Germania che trasformò l\'Asse Roma-Berlino in un impegno formale di reciproco appoggio in caso di guerra. Mussolini sperava che il conflitto non fosse imminente.'},
+
+  // ─────────────────────────────────────────────────────────────────
+  // VERO / FALSO  (50)
+  // ─────────────────────────────────────────────────────────────────
+  {t:'tf',topic:'nazismo',q:'L\'armistizio del novembre 1918 fu firmato dagli uomini del governo socialdemocratico di Friedrich Ebert.',correct:true,exp:'Vero. L\'armistizio fu firmato dai rappresentanti del nuovo governo repubblicano, non dai militari — fatto che alimentò la "pugnalata alla schiena".'},
+  {t:'tf',topic:'nazismo',q:'I marinai di Kiel si ammutinarono il 4 novembre 1918, prima dell\'armistizio.',correct:true,exp:'Vero. La rivolta della base navale di Kiel il 4 novembre fu uno dei primi sintomi del crollo del fronte interno tedesco.'},
+  {t:'tf',topic:'nazismo',q:'Rosa Luxemburg fu processata regolarmente e condannata a morte da un tribunale.',correct:false,exp:'Falso. Rosa Luxemburg e Karl Liebknecht furono arrestati e assassinati senza processo il 15 gennaio 1919 da un reparto di Corpi Franchi.'},
+  {t:'tf',topic:'nazismo',q:'Il NSDAP nasce nel 1920 da un movimento già esistente chiamato DAP.',correct:true,exp:'Vero. Il Partito Nazionalsocialista dei Lavoratori Tedeschi (NSDAP) nacque nel 1920 dalla DAP (Partito dei Lavoratori Tedeschi), un piccolo movimento bavarese.'},
+  {t:'tf',topic:'nazismo',q:'Il Piano Dawes del 1924 fu elaborato dall\'Italia per aiutare la Germania.',correct:false,exp:'Falso. Il Piano Dawes fu un\'iniziativa degli Stati Uniti che assicurava alla Germania un consistente prestito internazionale.'},
+  {t:'tf',topic:'nazismo',q:'Hitler si candidò alla presidenza della Repubblica nel 1932 e fu sconfitto da von Hindenburg.',correct:true,exp:'Vero. Hitler si presentò come candidato alla presidenza ma fu sconfitto dal presidente uscente von Hindenburg, che poi lo nominò cancelliere il 30 gennaio 1933.'},
+  {t:'tf',topic:'nazismo',q:'Durante il Putsch di Monaco del 1923 Hitler conquistò l\'intera città per diversi giorni.',correct:false,exp:'Falso. I nazisti si impadronirono solo per breve tempo di una parte della città, poi polizia ed esercito intervennero e posero fine al Putsch.'},
+  {t:'tf',topic:'nazismo',q:'Nel Mein Kampf Hitler esprime ammirazione per Mussolini, riconoscendogli la radicalità nell\'opporsi al comunismo.',correct:true,exp:'Vero. Hitler cita esplicitamente Mussolini come modello, pur notando che l\'antisemitismo è una componente tardiva del fascismo italiano, mentre nel nazismo è centrale fin dall\'inizio.'},
+  {t:'tf',topic:'nazismo',q:'Il nazionalismo ottocentesco si basava principalmente sulla razza biologica.',correct:false,exp:'Falso. Il nazionalismo ottocentesco si fondava sulla comunanza storica, spirituale e culturale. Il nazionalsocialismo fu il primo a insistere sistematicamente sulla razza biologica e sulla purezza del sangue.'},
+  {t:'tf',topic:'nazismo',q:'Le SA contavano circa 2 milioni di aderenti nel 1934, prima della Notte dei Lunghi Coltelli.',correct:true,exp:'Vero. Nel 1934 le SA erano diventate un\'organizzazione di massa con circa 2 milioni di aderenti, il che le rendeva potenzialmente pericolose per gli equilibri di potere interni al regime.'},
+  {t:'tf',topic:'nazismo',q:'La Gestapo fu istituita nel 1933 e controllata direttamente da Hitler.',correct:false,exp:'Falso. La Gestapo fu istituita nel 1933, ma era controllata da Himmler, non direttamente da Hitler.'},
+  {t:'tf',topic:'nazismo',q:'Fino all\'inizio della Seconda Guerra Mondiale, il numero degli ebrei nei lager era rilevante.',correct:false,exp:'Falso. Fino all\'inizio della WWII, gli ebrei nei lager erano in numero irrilevante: venivano arrestati non per motivi razziali in sé, ma perché comunisti, omosessuali, o per altri motivi.'},
+  {t:'tf',topic:'nazismo',q:'Il Partito Socialdemocratico fu l\'unico a non votare a favore della Legge dei Pieni Poteri nel marzo 1933.',correct:true,exp:'Vero. Solo l\'SPD si rifiutò di votare la Legge dei Pieni Poteri, mentre gli altri partiti (inclusi cattolici e liberali) la approvarono sperando di sopravvivere come opposizione.'},
+  {t:'tf',topic:'nazismo',q:'Hitler assunse il titolo di Führer dopo la morte di von Hindenburg nell\'agosto 1934.',correct:true,exp:'Vero. Dopo la morte di Hindenburg, Hitler accorpò le cariche di cancelliere e presidente sotto il titolo di Führer, e modificò il giuramento militare perché fosse prestato direttamente a lui.'},
+  {t:'tf',topic:'nazismo',q:'I manifesti elettorali nazisti facevano spesso riferimento all\'odio per gli ebrei come tema centrale.',correct:false,exp:'Falso. L\'analisi dei manifesti elettorali mostra che l\'antisemitismo era sostanzialmente assente. Prima si diventava nazisti, poi si assorbiva l\'odio per gli ebrei. Hitler era percepito come salvatore della nazione.'},
+  {t:'tf',topic:'nazismo',q:'Il primo Lager fu creato a Dachau nel marzo 1933.',correct:false,exp:'Falso. Il primo Lager fu creato nel marzo 1933 a Norha. Dachau fu però assegnato da Himmler come modello per tutti gli altri, con il ruolo più rilevante nel sistema.'},
+  {t:'tf',topic:'nazismo',q:'La terza internazionale comunista definì la socialdemocrazia "social-fascismo".',correct:true,exp:'Vero. La Terza Internazionale bollò la social-democrazia come "social-fascismo", cioè complice della borghesia, da trattare come nemico al pari del fascismo — impedendo un fronte unitario contro Hitler.'},
+
+  // VERO/FALSO STALINISMO
+  {t:'tf',topic:'stalinismo',q:'Stalin interruppe la NEP nel 1928 e avviò la collettivizzazione forzata.',correct:true,exp:'Vero. Nel 1928 Stalin interruppe la Nuova Politica Economica e avviò la collettivizzazione forzata dell\'agricoltura, fondamento dell\'industrializzazione forzata.'},
+  {t:'tf',topic:'stalinismo',q:'Nei Kolchoz i contadini non potevano mantenere alcun appezzamento privato.',correct:false,exp:'Falso. Nei Kolchoz i contadini mantenevano per uso privato piccoli appezzamenti di terra e alcuni capi di bestiame, ma erano costretti a lavorare collettivamente la terra assegnata dallo stato.'},
+  {t:'tf',topic:'stalinismo',q:'Il primo piano quinquennale (1928-1932) portò a un aumento della produzione industriale del 50%.',correct:true,exp:'Vero. Nonostante la crisi mondiale post-1929, la produzione industriale sovietica aumentò del 50% durante il primo piano quinquennale, con picchi del 200% in carbone e acciaio.'},
+  {t:'tf',topic:'stalinismo',q:'Trotskij fu condannato in un processo pubblico regolare e fucilato in URSS.',correct:false,exp:'Falso. Trotskij fu condannato in contumacia (si trovava all\'estero) e poi ucciso in Messico, non in URSS.'},
+  {t:'tf',topic:'stalinismo',q:'Il movimento dello stakhanovismo era basato sulle imprese del minatore Aleksej Stakhanov.',correct:true,exp:'Vero. Stakhanov estrasse in una notte 14 volte la quantità media di carbone. Stalin sfruttò questo record per creare un movimento di emulazione produttiva che spingeva i lavoratori a una concorrenza spietata.'},
+  {t:'tf',topic:'stalinismo',q:'In URSS sotto Stalin la pratica religiosa era formalmente proibita per legge.',correct:false,exp:'Falso. Il regime non proibiva formalmente di credere in Dio, ma chi non rinunciava alla fede veniva emarginato e privato di possibilità di carriera. La campagna antireligiosa era sociale, non strettamente legale.'},
+  {t:'tf',topic:'stalinismo',q:'Nel 1936 una nuova Costituzione sovietica mantenne il principio del centralismo democratico di Lenin.',correct:false,exp:'Falso. La Costituzione del 1936 segnò il passaggio dalla "discussione interna" al partito alla "disciplina di partito" — subordinazione assoluta della minoranza ai vertici, senza il diritto di discussione previsto da Lenin.'},
+  {t:'tf',topic:'stalinismo',q:'Il poeta Majakovskij si uccise nel 1930 dopo essere stato criticato per presunte deviazioni dalla linea ufficiale.',correct:true,exp:'Vero. Majakovskij, che aveva sostenuto la rivoluzione, si suicidò nel 1930 dopo le critiche per un presunto allontanamento dalla linea del partito.'},
+  {t:'tf',topic:'stalinismo',q:'L\'URSS divenne ufficialmente uno stato ateo sotto Stalin, mentre la chiesa ortodossa mantenne una certa autonomia.',correct:false,exp:'Falso. L\'URSS divenne ufficialmente atea e la chiesa ortodossa perse quasi completamente il proprio potere. Ecclesiastici furono imprigionati o uccisi, chiese chiuse o demolite.'},
+  {t:'tf',topic:'stalinismo',q:'I Gulag si trovavano prevalentemente in Siberia e i prigionieri erano spesso costretti a costruire grandi infrastrutture.',correct:true,exp:'Vero. I campi di lavoro del Gulag erano situati prevalentemente in Siberia, e i prigionieri venivano impiegati per la costruzione di grandi infrastrutture, in condizioni che portavano spesso alla morte.'},
+
+  // VERO/FALSO CRISI 29
+  {t:'tf',topic:'crisi29',q:'Il Gold Standard fu sospeso da molti paesi per favorire le esportazioni dopo il 1929.',correct:true,exp:'Vero. Molti paesi sospesero il gold standard e svalutarono la propria moneta per rendere le esportazioni più competitive, anche se questo contraddiceva le politiche protezioniste.'},
+  {t:'tf',topic:'crisi29',q:'La produzione degli USA tra il 1929 e il 1932 diminuì di circa il 10%.',correct:false,exp:'Falso. La produzione degli USA tra il 1929 e il 1932 diminuì di quasi il 50%, con il 25% della popolazione rimasto senza lavoro.'},
+  {t:'tf',topic:'crisi29',q:'Il presidente Hoover era convinto che lo stato federale dovesse intervenire direttamente e massicciamente nell\'economia per risolvere la crisi.',correct:false,exp:'Falso. Hoover era convinto che la soluzione dovesse venire dal volontarismo degli imprenditori senza l\'intervento del governo federale, mantenendo il pareggio del bilancio.'},
+  {t:'tf',topic:'crisi29',q:'Il New Deal di Roosevelt introdusse criteri di tassazione progressiva, aumentando le tasse sui redditi più elevati.',correct:true,exp:'Vero. La riforma fiscale del New Deal prevedeva criteri di tassazione progressivi, suscitando le proteste dei ceti più ricchi.'},
+  {t:'tf',topic:'crisi29',q:'Il New Deal eliminò completamente la segregazione razziale negli Stati Uniti.',correct:false,exp:'Falso. Il New Deal non affrontò specificamente il problema della segregazione razziale, per non compromettere la "New Deal Coalition" che univa liberal del nord e conservatori razzisti del sud.'},
+  {t:'tf',topic:'crisi29',q:'La crisi del 1929 ebbe effetti drammatici sull\'America Latina perché le sue economie dipendevano dalle esportazioni di materie prime verso gli USA.',correct:true,exp:'Vero. Le economie latino-americane basate su monocolture o vendita di materie prime agli USA furono devastate dalla crisi: mancò il commercio, i prezzi crollarono, i coltivatori distrussero i raccolti.'},
+  {t:'tf',topic:'crisi29',q:'La Tennessee Valley Authority era un\'agenzia privata creata dagli imprenditori per stimolare l\'economia senza intervento statale.',correct:false,exp:'Falso. La TVA era un\'agenzia statale creata dal governo Roosevelt con il compito di sfruttare le risorse idriche del bacino del Tennessee attraverso la costruzione di dighe pubbliche.'},
+
+  // VERO/FALSO INTERNAZIONALE
+  {t:'tf',topic:'internazionale',q:'La Costituzione di Weimar introduceva per la prima volta in Germania il suffragio universale maschile e femminile.',correct:true,exp:'Vero. La Costituzione di Weimar del 1919 introduceva il suffragio universale per uomini e donne, insieme a diritti civili, politici e per la prima volta anche sociali.'},
+  {t:'tf',topic:'internazionale',q:'Il Patto Anti-Comintern fu sottoscritto nel 1936 tra Germania e Giappone.',correct:true,exp:'Vero. Nel 1936 Hitler e il Giappone firmarono il Patto Anti-Comintern; l\'Italia vi aderì nel 1937, delineando la coalizione Roma-Tokyo-Berlino.'},
+  {t:'tf',topic:'internazionale',q:'Mussolini inviò truppe al Brennero nel 1934 per difendere l\'annessione dell\'Austria alla Germania.',correct:false,exp:'Falso. Nel 1934 Mussolini inviò truppe al Brennero per OPPORSI all\'annessione dell\'Austria al Reich. Solo nel 1938 tacque e accettò l\'Anschluss, dopo aver ricevuto rassicurazioni da Hitler.'},
+  {t:'tf',topic:'internazionale',q:'La Linea Maginot era un sistema di difesa francese lungo il confine con la Germania.',correct:true,exp:'Vero. La Linea Maginot era un sistema di fortificazioni lungo il confine franco-tedesco, collegate da gallerie sotterranee con depositi di munizioni e viveri. In essa la Francia riponeva la sua fiducia difensiva.'},
+  {t:'tf',topic:'internazionale',q:'La Società delle Nazioni riuscì a fermare efficacemente l\'invasione giapponese della Manciuria nel 1931.',correct:false,exp:'Falso. La Società delle Nazioni condannò l\'intervento giapponese ma non poté fare nulla per la sua debolezza strutturale. Il Giappone, irritato dalla condanna, ne uscì.'},
+  {t:'tf',topic:'internazionale',q:'Il bombardamento di Guernica il 26 aprile 1937 fu opera dell\'aviazione tedesca (Luftwaffe).',correct:true,exp:'Vero. Il generale tedesco Von Richthofen ordinò il bombardamento di Guernica, che causò distruzione totale della città. Divenne un simbolo internazionale dell\'orrore della guerra moderna.'},
+  {t:'tf',topic:'internazionale',q:'Il Trattato di Rapallo (1922) prevedeva in una clausola segreta che l\'esercito tedesco potesse addestrarsi clandestinamente in Russia.',correct:true,exp:'Vero. In una clausola segreta del Trattato di Rapallo si concedeva all\'esercito tedesco di addestrarsi clandestinamente in territorio russo con armi moderne che il Trattato di Versailles le vietava.'},
+  {t:'tf',topic:'internazionale',q:'La Falange Española era finanziata dalla Gran Bretagna.',correct:false,exp:'Falso. La Falange Española, fondata da José Antonio Primo de Rivera, era finanziata da Mussolini, non dalla Gran Bretagna.'},
+  {t:'tf',topic:'internazionale',q:'Nel 1936 il Fronte Popolare francese guidato da Léon Blum vinse le elezioni formando un governo di socialisti e radicali appoggiato dai comunisti.',correct:true,exp:'Vero. Il Fronte Popolare Francese vinse le elezioni del 1936; Blum formò un governo di socialisti e radicali appoggiato esternamente dai comunisti, che sciolse i gruppi di estrema destra.'},
+
+  // ─────────────────────────────────────────────────────────────────
+  // RISPOSTA MULTIPLA  (50)
+  // ─────────────────────────────────────────────────────────────────
+  {t:'mc',topic:'nazismo',q:'In quale data Hitler fu nominato cancelliere da von Hindenburg?',opts:['30 gennaio 1933','30 gennaio 1934','27 febbraio 1933','9 novembre 1932'],correct:0,exp:'Il 30 gennaio 1933 von Hindenburg nominò Hitler cancelliere, dopo che il NSDAP era diventato il primo partito alle elezioni.'},
+  {t:'mc',topic:'nazismo',q:'Quale fu il principale errore strategico della sinistra tedesca di fronte all\'ascesa del nazismo?',opts:['Non presentarsi alle elezioni del 1932','Non costruire un fronte comune: i comunisti videro la socialdemocrazia come "social-fascismo"','Appoggiare il governo di Hitler per contenere i nazionalisti','Sciogliersi e unirsi ai liberali'],correct:1,exp:'La sinistra non seppe opporre un fronte comune: i comunisti odiavano i socialdemocratici (accusati di "social-fascismo") ed erano convinti che la rivoluzione fosse imminente e il capitalismo sul punto di crollare.'},
+  {t:'mc',topic:'nazismo',q:'Qual era il colore del triangolo che indicava i prigionieri politici nei lager nazisti?',opts:['Verde','Viola','Rosso','Nero'],correct:2,exp:'Il triangolo rosso indicava i prigionieri politici. Verde = criminali comuni; Viola = Testimoni di Geova; Nero = asociali; Rosa = omosessuali.'},
+  {t:'mc',topic:'nazismo',q:'Il Mein Kampf fu dettato da Hitler a chi durante la detenzione?',opts:['Ernst Röhm','Joseph Goebbels','Rudolf Hess','Heinrich Himmler'],correct:2,exp:'Hitler dettò il Mein Kampf al fedele Rudolf Hess durante i 9 mesi di detenzione nel carcere di Landsberg.'},
+  {t:'mc',topic:'nazismo',q:'Chi fu assassinato nella Notte dei Lunghi Coltelli?',opts:['Joseph Goebbels','Ernst Röhm e i suoi sostenitori','Heinrich Himmler','Alfred Rosenberg'],correct:1,exp:'Nella Notte dei Lunghi Coltelli (30 giugno 1934) furono uccisi Röhm e i capi delle SA, insieme ad altri avversari del regime. Le SA vennero poi disarmate e le SS acquisirono potere.'},
+  {t:'mc',topic:'nazismo',q:'Cosa fu il Piano Young (1929)?',opts:['Un piano militare per riarmare la Germania','Un piano USA che riduceva l\'indennità tedesca e diluiva i pagamenti in 60 rate','Un piano sovietico di industrializzazione','Un piano di nazionalizzazione delle industrie tedesche'],correct:1,exp:'Il Piano Young riduceva l\'indennità di guerra della Germania e la diluiva in 60 rate, ma non divenne operativo per il crollo di Wall Street che bloccò i prestiti americani alla Germania.'},
+  {t:'mc',topic:'nazismo',q:'Secondo il Mein Kampf, il darwinismo sociale applicato alle società umane afferma che:',opts:['Tutte le razze hanno uguale valore biologico','Anche tra le società c\'è una lotta per la sopravvivenza e alcune sono destinate a prevalere','La democrazia è la forma più evoluta di governo','Il progresso tecnologico garantisce la sopravvivenza di tutti'],correct:1,exp:'Il darwinismo sociale applicato alle società umane sostiene che, come in natura, anche tra le comunità umane esiste una lotta per la sopravvivenza: alcune razze e nazioni sono destinate a prevalere sulle altre.'},
+  {t:'mc',topic:'nazismo',q:'Cosa previde il decreto di emergenza emanato da von Hindenburg il 28 febbraio 1933?',opts:['L\'indizione di elezioni anticipate','La soppressione delle libertà civili, pena di morte ripristinata e poteri illimitati alla polizia','L\'arresto solo dei capi comunisti','La sospensione temporanea del Parlamento per 30 giorni'],correct:1,exp:'Il decreto soppresse tutte le maggiori libertà, ripristinò la pena di morte, assegnò poteri illimitati alla polizia (arresti senza motivazione, prigionia senza processo, perquisizioni, spionaggio telefonico).'},
+  {t:'mc',topic:'nazismo',q:'Quale rivista viennese influenzò il giovane Hitler con teorie razziste e antisemite?',opts:['Der Stürmer','Mein Weg','Ostara','Völkischer Beobachter'],correct:2,exp:'La rivista Ostara era un periodico viennese che diffondeva concezioni razziste e antisemite, celebrava la superiorità nordica e sosteneva il simbolismo della svastica.'},
+  {t:'mc',topic:'nazismo',q:'Cosa fu la rivolta spartachista del gennaio 1919 a Berlino?',opts:['Una rivolta militare dell\'esercito contro il governo','Un\'insurrezione comunista guidata dalla Lega di Spartaco che tentò la conquista rivoluzionaria del potere','Una marcia di protesta dei reduci di guerra','Una rivolta nazionalista contro il trattato di Versailles'],correct:1,exp:'Il 5 gennaio 1919 la Lega di Spartaco (poi KPD) scatenò l\'insurrezione a Berlino: occupò sedi di quotidiani e tentò l\'assalto al Ministero della Guerra. Fu repressa violentemente dai Corpi Franchi.'},
+  {t:'mc',topic:'nazismo',q:'Perché il Paese Basco si schierò con la Repubblica spagnola nonostante fosse cattolico?',opts:['Perché era guidato da comunisti','Perché capì che solo la democrazia avrebbe garantito l\'autonomia amministrativa','Perché riceveva finanziamenti dall\'URSS','Perché le forze nazionaliste avevano occupato il suo territorio'],correct:1,exp:'Il Paese Basco era cattolico ma capì che solo con la repubblica democratica avrebbe potuto ottenere l\'autonomia amministrativa che chiedeva — diversamente dalla Catalogna, che era anarchica e socialista.'},
+  {t:'mc',topic:'nazismo',q:'Quale legge nazista del luglio 1933 prevedeva la sterilizzazione forzata?',opts:['La legge per la protezione della razza','La legge che prevedeva la sterilizzazione di alcolisti e di chi era affetto da malattie ereditarie','La legge sui matrimoni misti','La legge sulla purezza del sangue'],correct:1,exp:'Nel luglio 1933 Hitler varò una legge che imponeva la sterilizzazione degli alcolisti e di chi era affetto da malattie ereditarie, in linea con l\'obiettivo di difendere e migliorare la purezza della razza.'},
+
+  // MC STALINISMO
+  {t:'mc',topic:'stalinismo',q:'Quale fu il risultato principale del primo piano quinquennale sovietico (1928-1932)?',opts:['Il crollo della produzione agricola e industriale','L\'aumento del 50% della produzione industriale, con picchi del 200% in carbone e acciaio','La privatizzazione di alcune industrie chiave','La riduzione della disoccupazione al 5%'],correct:1,exp:'Il primo piano quinquennale portò a un aumento del 50% della produzione industriale, con picchi del 200% in carbone e acciaio, nonostante la crisi mondiale post-1929 che colpiva l\'Occidente.'},
+  {t:'mc',topic:'stalinismo',q:'Cosa si intende per "dekulakizzazione"?',opts:['La privatizzazione delle terre agricole','La persecuzione sistematica e l\'eliminazione dei kulaki (contadini benestanti) in quanto classe','Il trasferimento forzato di contadini nelle città industriali','La tassazione speciale sui proprietari terrieri'],correct:1,exp:'Il decreto del 1930 prevedeva l\'eliminazione dei kulaki come classe: 3 milioni furono uccisi, tra 5 e 10 milioni deportati in Siberia o Asia centrale, suddivisi in tre categorie di pericolosità.'},
+  {t:'mc',topic:'stalinismo',q:'Quante vittime causò approssimativamente la carestia artificiale pianificata da Stalin nelle campagne sovietiche?',opts:['Circa 500.000','Circa 5 milioni','Circa 50.000','Circa 500'],correct:1,exp:'La carestia artificiale pianificata da Stalin — frutto delle requisizioni di grano nei villaggi ribelli, soprattutto in Ucraina e Caucaso — causò circa 5 milioni di vittime per denutrizione.'},
+  {t:'mc',topic:'stalinismo',q:'Cosa fu la "disciplina di partito" introdotta dalla Costituzione del 1936?',opts:['Il principio per cui ogni membro del partito poteva discutere liberamente le decisioni','La subordinazione assoluta della minoranza alla volontà dei vertici, senza possibilità di discussione','Il sistema di premi e punizioni per i funzionari','L\'obbligo di frequentare corsi di formazione politica'],correct:1,exp:'La "disciplina di partito" soppiantò il "centralismo democratico" di Lenin: nessuna discussione interna era più ammessa, i membri dovevano semplicemente eseguire le direttive dei vertici per fare carriera ed evitare la caduta in disgrazia.'},
+  {t:'mc',topic:'stalinismo',q:'Chi era Aleksej Stakhanov e perché divenne famoso?',opts:['Un generale sovietico protagonista delle purghe','Un minatore che estrasse 14 volte la media del carbone in una notte, diventando modello per l\'emulazione produttiva','Un pittore fondatore del realismo socialista','Un diplomatico che negoziò il Patto Ribbentrop-Molotov'],correct:1,exp:'Stakhanov era un minatore che in una notte estrasse 14 volte la quantità media di carbone. Stalin lo trasformò nel simbolo dello stakhanovismo, movimento per spingere i lavoratori alla massima produttività competitiva.'},
+  {t:'mc',topic:'stalinismo',q:'Cosa fu ucciso a causa della collettivizzazione forzata da parte dei contadini in resistenza?',opts:['Solo il bestiame di proprietà statale','Bestiame, sementi distrutte, campi bruciati — per non consegnarli allo stato','Solo le scorte di grano nei magazzini','Solo le attrezzature agricole'],correct:1,exp:'I contadini resistettero alla collettivizzazione distruggendo ciò che non volevano cedere: uccisero il bestiame, distrussero le sementi e bruciarono i campi, aggravando la crisi alimentare.'},
+  {t:'mc',topic:'stalinismo',q:'Quale era la finalità ufficiale dei Gulag secondo il regime?',opts:['Sterminio delle opposizioni politiche','Correzione rieducativa attraverso il lavoro forzato','Produzione di armi per l\'Armata Rossa','Esilio temporaneo per i reati minori'],correct:1,exp:'Ufficialmente i Gulag erano campi di lavoro "correttivi" — la rieducazione attraverso il lavoro forzato. In realtà le condizioni li trasformarono in luoghi di sterminio di massa.'},
+  {t:'mc',topic:'stalinismo',q:'Cosa si intende per "culto della personalità" in riferimento a Stalin?',opts:['Il sistema di elezioni interne al partito','L\'idolatria costruita attorno alla figura di Stalin attraverso propaganda, fotografie ritoccate, slogan e celebrazioni pubbliche che lo presentavano come guida infallibile','La venerazione spontanea nata dal popolo senza intervento del regime','Il titolo onorifico assegnato dai partiti comunisti esteri'],correct:1,exp:'Il culto della personalità di Stalin fu costruito sistematicamente attraverso media, fotografie ritoccate (cancellando i rivali), slogan, ritratti affiancati a Lenin, e propaganda che lo presentava come padre infallibile della patria.'},
+
+  // MC CRISI 29
+  {t:'mc',topic:'crisi29',q:'Cosa si intende per "speculazione finanziaria"?',opts:['L\'acquisto di obbligazioni statali a lungo termine','L\'attività rivolta a un profitto finanziario attraverso l\'acquisto di beni o titoli per rivenderli a prezzo maggiorato','L\'investimento in aziende industriali con prospettive di sviluppo','Il risparmio sistematico in conti bancari ad alto interesse'],correct:1,exp:'La speculazione finanziaria (da "speculari" = osservare) consiste nell\'osservare il mercato per cogliere occasioni propizie: si acquista un bene o titolo per rivenderlo a prezzo maggiorato, scommettendo sul rialzo.'},
+  {t:'mc',topic:'crisi29',q:'Quale fu l\'effetto più grave della crisi del 1929 sulla popolazione americana?',opts:['L\'iperinflazione','La disoccupazione al 25%','Il crollo del sistema scolastico','La diminuzione delle esportazioni'],correct:1,exp:'L\'effetto più grave fu la disoccupazione: il 25% della popolazione americana restò senza lavoro. La produzione industriale calò di quasi il 50% tra il 1929 e il 1932.'},
+  {t:'mc',topic:'crisi29',q:'Quale fu la posizione di Hoover sulla crisi rispetto a quella di Roosevelt?',opts:['Hoover voleva più intervento statale; Roosevelt meno','Hoover sosteneva il volontarismo degli imprenditori senza intervento federale; Roosevelt credeva nello stato regolatore dell\'economia','Entrambi erano keynesiani con approcci diversi','Hoover proponeva nazionalizzazioni; Roosevelt no'],correct:1,exp:'Hoover credeva che la soluzione dovesse venire dal volontarismo degli imprenditori senza che il governo intervenisse nell\'economia. Roosevelt riteneva invece che lo stato dovesse farsi carico della regolazione e stimolazione economica.'},
+  {t:'mc',topic:'crisi29',q:'Cosa fu il National Industrial Recovery Act?',opts:['Una legge che nazionalizzava le principali industrie','Un codice di disciplina produttiva per le aziende: vietava lavoro minorile e nero, imponeva salari minimi e orari comuni','Una legge che garantiva i depositi bancari','Un programma di sussidi alle aziende in fallimento'],correct:1,exp:'Il NIRA imponeva alle aziende un codice di disciplina produttiva: accordi vincolanti per limitare la produzione, divieto di lavoro minorile e nero, salari minimi e orari di lavoro comuni.'},
+  {t:'mc',topic:'crisi29',q:'Come si chiamava la politica economica teorizzata dall\'economista Keynes?',opts:['Liberismo progressivo','Interventismo statale: il mercato non si autoregola, lo stato deve gestire la domanda aggregata','Monetarismo','Protezionismo keynesiano'],correct:1,exp:'Keynes difendeva l\'intervento attivo dello stato nell\'economia: il mercato non è in grado di autoregolarsi (la crisi lo dimostra), quindi lo stato deve gestire la domanda aggregata attraverso la spesa pubblica.'},
+  {t:'mc',topic:'crisi29',q:'Tra il 1924 e il 1929, di quanto si quintuplicò il valore medio dei titoli in borsa?',opts:['Si raddoppiò','Si triplicò','Si quadruplicò','Si quintuplicò'],correct:3,exp:'Tra il 1924 e il 1929 il valore medio dei titoli si quintuplicò, ma lo stato non intervenne per riportarlo al valore reale delle aziende — una bolla speculativa in piena espansione.'},
+  {t:'mc',topic:'crisi29',q:'Cosa fu il "giovedì nero"?',opts:['Il giorno del crollo della borsa a Monaco nel 1923','Il 24 ottobre 1929, quando a Wall Street iniziò la vendita irrefrenabile di titoli che segnò l\'inizio del grande crollo','Il giorno in cui Roosevelt fu eletto presidente','Il 29 ottobre 1929, il "martedì nero"'],correct:1,exp:'Il "giovedì nero" fu il 24 ottobre 1929, quando a Wall Street iniziò la corsa alla vendita di titoli. Il "martedì nero" fu il 29 ottobre. Insieme segnarono l\'inizio del Grande Crollo.'},
+  {t:'mc',topic:'crisi29',q:'Che fine fecero le azioni della Chrysler durante il crollo di Wall Street?',opts:['Passarono da 135 a 5 dollari','Passarono da 250 a 22 dollari','Passarono da 100 a 10 dollari','Rimasero stabili perché il settore auto era protetto'],correct:0,exp:'Le azioni della Chrysler passarono da 135 a 5 dollari. Le azioni della United States Steel passarono da 250 a 22 dollari. Entrambi i casi illustrano la devastazione del crollo borsistico.'},
+  {t:'mc',topic:'crisi29',q:'Cosa fu la Work Progress Administration?',opts:['Un\'agenzia privata per la formazione professionale','Un\'agenzia statale che creò 8 milioni di posti di lavoro in 8 anni attraverso cantieri pubblici','Un piano di sussidi alle banche in difficoltà','Un\'organizzazione internazionale per coordinare le politiche anti-crisi'],correct:1,exp:'La Work Progress Administration (WPA) era un\'agenzia statale del New Deal che creò 8 milioni di posti di lavoro in 8 anni, attraverso la costruzione di cantieri pubblici e iniziative culturali.'},
+
+  // MC INTERNAZIONALE
+  {t:'mc',topic:'internazionale',q:'Quando e dove fu firmato il Patto d\'Acciaio?',opts:['Berlino, giugno 1939','Roma, maggio 1939','Monaco, settembre 1938','Mosca, agosto 1939'],correct:1,exp:'Il Patto d\'Acciaio fu firmato nel maggio 1939 e trasformò l\'Asse Roma-Berlino in una formale alleanza militare con impegno di reciproco appoggio in caso di guerra.'},
+  {t:'mc',topic:'internazionale',q:'Cosa stabiliva il Trattato di Locarno (1925) sui confini tedeschi?',opts:['Accettazione dei confini sia orientali che occidentali','Accettazione dei confini occidentali, silenzio su quelli orientali (lasciando intendere possibili revisioni)','Rinuncia definitiva a qualsiasi rivendicazione territoriale','Richiesta di revisione immediata dei confini con la Polonia'],correct:1,exp:'Il cancelliere Stresemann a Locarno firmò l\'accettazione dei confini occidentali, ma tacque su quelli orientali, lasciando intendere che una revisione sarebbe stata possibile — un segnale ambiguo verso la Polonia.'},
+  {t:'mc',topic:'internazionale',q:'Perché la Società delle Nazioni era strutturalmente debole?',opts:['Perché aveva troppi membri e non riusciva a raggiungere l\'unanimità','Perché gli USA non aderirono, temendo che desse alle nazioni europee il diritto di interferire nelle questioni americane','Perché era dominata dall\'URSS','Perché non aveva una sede fissa'],correct:1,exp:'La Società delle Nazioni era debolissima perché gli USA non vi aderirono: Wilson imposé il punto di vista europeo, ma non quello alla classe dirigente americana, che temeva che l\'adesione desse alle nazioni europee il diritto di interferire nelle questioni americane.'},
+  {t:'mc',topic:'internazionale',q:'Cosa fu la battaglia di Guadalajara (1937) durante la guerra civile spagnola?',opts:['Una vittoria dei nazionalisti di Franco che aprì la strada verso Madrid','Una sconfitta dei repubblicani che portò alla caduta di Barcellona','Una vittoria dei repubblicani sul "Corpo Truppe Volontarie" italiano — prima sconfitta del fascismo da forze popolari','Un\'operazione aerea tedesca'],correct:2,exp:'Guadalajara fu vinta dai repubblicani sul battaglione Garibaldi contro le truppe italiane di Mussolini ("Corpo Truppe Volontarie"). È definita "guerra civile nella guerra civile" e rappresenta la prima sconfitta del fascismo da parte di forze popolari.'},
+  {t:'mc',topic:'internazionale',q:'Quale fu la reazione di Mussolini all\'Anschluss del 1938?',opts:['Inviò truppe al Brennero per impedirlo','Tacque e accettò l\'annessione, avendo ricevuto rassicurazioni di Hitler sull\'inviolabilità del Brennero','Convocò una conferenza internazionale di protesta','Dichiarò guerra alla Germania'],correct:1,exp:'Nel 1938 Mussolini accettò l\'Anschluss — a differenza del 1934, quando aveva inviato truppe al Brennero per opporsi. Aveva ricevuto rassicurazioni da Hitler sull\'inviolabilità del confine italo-austriaco al Brennero.'},
+  {t:'mc',topic:'internazionale',q:'Come la chiesa si divise nella guerra civile spagnola?',opts:['Tutta la chiesa appoggiò la Repubblica','Il clero basco sostenne la Repubblica; il resto della chiesa spagnola appoggiò i ribelli di Franco','Tutta la chiesa rimase neutrale','La chiesa appoggiò Franco solo dopo il bombardamento di Guernica'],correct:1,exp:'Il clero basco sostenne la Repubblica (sperando nell\'autonomia); il resto della chiesa spagnola appoggiò Franco. Nel 1937 la Santa Sede riconobbe Franco ufficialmente, scatenando polemiche anche tra i cattolici europei.'},
+  {t:'mc',topic:'internazionale',q:'Quando e con quale slogan Roosevelt propose il suo programma alla presidenza?',opts:['"Back to Normalcy", 1928','New Deal, campagna 1932','Fair Deal, 1936','Great Society, 1932'],correct:1,exp:'Roosevelt propose il suo programma con lo slogan "New Deal" durante la campagna elettorale del 1932, indicando un "nuovo patto" con i cittadini e la necessità di un cambiamento radicale rispetto alle politiche di Hoover.'},
+  {t:'mc',topic:'internazionale',q:'Cosa affermava Churchill sulla politica dell\'appeasement dopo l\'invasione della Cecoslovacchia?',opts:['"L\'appeasement è la cosa giusta: eviteremo la guerra"','Il Reino Unito e la Francia potevano scegliere tra la guerra e il disonore. Hanno scelto il disonore e avranno la guerra','L\'accordo di Monaco è un successo diplomatico senza precedenti','La Germania non invaderà altri paesi dopo la Cecoslovacchia'],correct:1,exp:'Churchill commentò amaro: "Il Regno Unito e la Francia potevano scegliere tra la guerra e il disonore. Hanno scelto il disonore e avranno la guerra" — previsione che si rivelò esatta con l\'invasione della Polonia nel settembre 1939.'},
+  {t:'mc',topic:'internazionale',q:'In quale anno la Germania fu ammessa nella Società delle Nazioni?',opts:['1919','1922','1926 (ma non 1936)','1936'],correct:3,exp:'La Germania fu ammessa nella Società delle Nazioni solo nel 1926 (non nel 1936 come potrebbe sembrare). Prima era ritenuta un paese barbaro con cui nessuno doveva avere relazioni. Per uscire dall\'isolamento si era avvicinata all\'URSS con il Trattato di Rapallo del 1922.'},
+];
+
+let answered = 0, correct = 0, wrong = 0;
+let activeFilter = 'all';
+
+function buildCards() {
+  const grid = document.getElementById('questions-grid');
+  grid.innerHTML = '';
+
+  const sections = [
+    { label:'⚡ La Dittatura Nazista', topic:'nazismo' },
+    { label:'☭ Lo Stalinismo', topic:'stalinismo' },
+    { label:'💹 La Crisi del 1929', topic:'crisi29' },
+    { label:'🌍 Scenario Internazionale', topic:'internazionale' },
+  ];
+
+  let globalN = 0;
+  sections.forEach(sec => {
+    const items = DATA.filter(d => d.topic === sec.topic);
+    if (!items.length) return;
+
+    const div = document.createElement('div');
+    div.className = 'section-divider';
+    div.dataset.topic = sec.topic;
+    div.innerHTML = `<h2>${sec.label}</h2>`;
+    grid.appendChild(div);
+
+    items.forEach((item, i) => {
+      globalN++;
+      const card = document.createElement('div');
+      card.className = 'qcard';
+      card.dataset.type = item.t;
+      card.dataset.topic = item.topic;
+      card.dataset.n = globalN;
+      card.style.animationDelay = (i * 0.03) + 's';
+
+      const stripeColors = { flash:'var(--gold)', tf:'var(--blue2)', mc:'#9b59b6' };
+      const stripe = `<div class="qcard-stripe" style="background:${stripeColors[item.t]}"></div>`;
+      const badges = { flash:'badge-flash', tf:'badge-tf', mc:'badge-mc' };
+      const badgeLabels = { flash:'Flashcard', tf:'Vero/Falso', mc:'Multipla' };
+
+      const header = `<div class="qcard-header">
+        <span class="qtype-badge ${badges[item.t]}">${badgeLabels[item.t]}</span>
+        <span class="qcard-num">#${globalN}</span>
+      </div>`;
+
+      let body = '';
+
+      if (item.t === 'flash') {
+        body = `<div class="qcard-body">
+          <div class="flashcard-wrap" onclick="this.classList.toggle('flipped')">
+            <div class="flashcard-inner">
+              <div class="fc-front">
+                <p>${item.q}</p>
+                <span class="fc-hint">Clicca per vedere la risposta</span>
+              </div>
+              <div class="fc-back">
+                <p>${item.a}</p>
+                <span class="fc-hint">Clicca per tornare</span>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+      else if (item.t === 'tf') {
+        body = `<div class="qcard-body">
+          <p class="question-text">${item.q}</p>
+          <div class="tf-options">
+            <button class="tf-btn" onclick="handleTF(this, true, ${item.correct}, '${escHtml(item.exp)}', this.closest('.qcard'))">✓ Vero</button>
+            <button class="tf-btn" onclick="handleTF(this, false, ${item.correct}, '${escHtml(item.exp)}', this.closest('.qcard'))">✗ Falso</button>
+          </div>
+          <div class="feedback"></div>
+        </div>`;
+      }
+      else {
+        const optBtns = item.opts.map((o, idx) =>
+          `<button class="mc-btn" onclick="handleMC(this, ${idx}, ${item.correct}, '${escHtml(item.exp)}', this.closest('.qcard'))">
+            <span class="mc-letter">${String.fromCharCode(65+idx)}.</span>
+            <span>${o}</span>
+          </button>`
+        ).join('');
+        body = `<div class="qcard-body">
+          <p class="question-text">${item.q}</p>
+          <div class="mc-options">${optBtns}</div>
+          <div class="feedback"></div>
+        </div>`;
+      }
+
+      card.innerHTML = stripe + header + body;
+      grid.appendChild(card);
+    });
+  });
+
+  applyFilter(activeFilter);
+}
+
+function escHtml(str) {
+  return str.replace(/'/g,"&#39;").replace(/"/g,"&quot;");
+}
+
+function handleTF(btn, chosen, correct, exp, card) {
+  if (btn.disabled) return;
+  const btns = card.querySelectorAll('.tf-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isCorrect = (chosen === correct);
+  registerAnswer(isCorrect, card);
+
+  btns.forEach(b => {
+    const bVal = b.textContent.includes('Vero');
+    if (b === btn) {
+      b.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+    } else if (bVal === correct) {
+      b.classList.add('reveal-correct');
+    }
+  });
+
+  showFeedback(card, isCorrect, exp);
+}
+
+function handleMC(btn, chosen, correct, exp, card) {
+  if (btn.disabled) return;
+  const btns = card.querySelectorAll('.mc-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isCorrect = (chosen === correct);
+  registerAnswer(isCorrect, card);
+
+  btns.forEach((b, idx) => {
+    if (b === btn) {
+      b.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+    } else if (idx === correct) {
+      b.classList.add('reveal-correct');
+    }
+  });
+
+  showFeedback(card, isCorrect, exp);
+}
+
+function registerAnswer(isCorrect, card) {
+  answered++;
+  if (isCorrect) { correct++; card.classList.add('correct'); }
+  else { wrong++; card.classList.add('wrong'); }
+
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('progress-fill').style.width = (answered/150*100)+'%';
+  document.getElementById('progress-label').textContent = `${answered} / 150 risposte`;
+
+  if (answered === 150) setTimeout(showResults, 800);
+}
+
+function showFeedback(card, isCorrect, exp) {
+  const fb = card.querySelector('.feedback');
+  fb.textContent = exp;
+  fb.className = 'feedback show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+}
+
+function filterCards(type, btn) {
+  activeFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilter(type);
+}
+
+function applyFilter(type) {
+  const cards = document.querySelectorAll('.qcard');
+  const dividers = document.querySelectorAll('.section-divider');
+
+  cards.forEach(c => {
+    const show = type === 'all' ||
+      c.dataset.type === type ||
+      c.dataset.topic === type;
+    c.style.display = show ? '' : 'none';
+  });
+
+  dividers.forEach(d => {
+    const topic = d.dataset.topic;
+    const hasVisible = [...cards].some(c => c.dataset.topic === topic && c.style.display !== 'none');
+    d.style.display = hasVisible ? '' : 'none';
+  });
+}
+
+function showResults() {
+  const pct = Math.round(correct/150*100);
+  document.getElementById('final-score').textContent = `${pct}%`;
+  const msgs = [
+    [90,'🏆 Eccellente! Sei pronto per l\'interrogazione.'],
+    [75,'👏 Molto bene! Ripassate le risposte errate.'],
+    [60,'💪 Discreto. Ancora un po\' di studio sulle parti deboli.'],
+    [40,'📚 Bisogna studiare di più. Ripassate il materiale.'],
+    [0,'⚠️ Serve un ripasso completo. Non demordere!'],
+  ];
+  const msg = msgs.find(m => pct >= m[0]);
+  document.getElementById('result-msg').textContent = `${correct} corrette su 150 domande. ${msg[1]}`;
+  document.getElementById('result-overlay').classList.add('show');
+}
+
+function closeResults() {
+  document.getElementById('result-overlay').classList.remove('show');
+}
+
+function resetAll() {
+  answered = 0; correct = 0; wrong = 0;
+  document.getElementById('stat-correct').textContent = 0;
+  document.getElementById('stat-wrong').textContent = 0;
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('progress-label').textContent = '0 / 150 risposte';
+  document.getElementById('result-overlay').classList.remove('show');
+  buildCards();
+}
+
+// INIT
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('gone');
+  }, 1500);
+  buildCards();
+});
+</script>
+</body>
+</html>
